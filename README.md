@@ -162,6 +162,13 @@ Tüm korumalı rotalar istek başlığında `Authorization: Bearer <token>` gere
 | `GET` | `/api/quiz/global` | ❌ | Seviye ve kategoriye göre genel kelime havuzundan quiz soruları getirir |
 | `POST` | `/api/quiz/save` | 🔒 | Quiz esnasında bilmediğiniz bir kelimeyi deftere kaydeder |
 
+### 📒 Kelime Notlarım (`/api/notes`)
+
+| Yöntem | Rota | Auth | Açıklama |
+|---|---|:---:|---|
+| `GET` | `/api/notes` | 🔒 | Kullanıcının kategori bazlı kelime notlarını getirir (Fiiller, İsimler, Sıfatlar, Zarflar, Phrasal Verbler, Kalıplar 1, Kalıplar 2, Diğer) |
+| `PUT` | `/api/notes/:category` | 🔒 | Belirtilen kategorinin not metnini günceller (`category`: `verbs`, `nouns`, `adjectives`, `adverbs`, `phrasalVerbs`, `phrases1`, `phrases2`, `other`) |
+
 ### 🩺 Sistem Durumu
 
 | Yöntem | Rota | Auth | Açıklama |

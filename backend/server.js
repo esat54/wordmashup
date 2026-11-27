@@ -11,6 +11,7 @@ const oxfordRoutes = require("./routes/oxfordRoutes");
 const grammarRoutes = require("./routes/grammarRoutes");
 const quizRoutes = require("./routes/quizRoutes");
 const phraseRoutes = require("./routes/phraseRoutes");
+const noteRoutes = require("./routes/noteRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -49,5 +50,6 @@ app.use("/api/oxford", oxfordRoutes);
 app.use("/api/grammar", grammarRoutes);
 app.use("/api/quiz", quizRoutes);
 app.use("/api/phrases", phraseRoutes);
+app.use("/api/notes", noteRoutes);
 
 app.listen(PORT, () => console.log(`Server running on ${PORT}`));

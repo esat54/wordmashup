@@ -365,3 +365,18 @@ export const phraseApi = {
         apiRequest(`/api/phrases/${id}`, { method: "DELETE" }),
 
 };
+
+export type NoteCategory = "verbs" | "nouns" | "adjectives" | "adverbs" | "phrasalVerbs" | "phrases1" | "phrases2" | "other";
+
+export const notesApi = {
+
+    getNotes: () =>
+        apiRequest<{ notes: Record<NoteCategory, string> }>("/api/notes", { method: "GET" }),
+
+    updateNote: (category: NoteCategory, text: string) =>
+        apiRequest<{ category: NoteCategory; text: string }>(`/api/notes/${category}`, {
+            method: "PUT",
+            body: JSON.stringify({ text }),
+        }),
+
+};

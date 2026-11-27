@@ -33,12 +33,17 @@ export default function PhrasesPage() {
 
   const fetchPhrases = async () => {
     setIsLoading(true);
+    const startedAt = Date.now();
     try {
       const res = await phraseApi.getPhrases() as { phrases: Phrase[] };
       setPhrases(res.phrases || []);
     } catch (e) {
       console.error("Kalıplar yüklenemedi:", e);
     } finally {
+      const remaining = 500 - (Date.now() - startedAt);
+      if (remaining > 0) {
+        await new Promise((resolve) => setTimeout(resolve, remaining));
+      }
       setIsLoading(false);
     }
   };
@@ -196,7 +201,14 @@ export default function PhrasesPage() {
       )}
 
       {/* Search */}
-      {phrases.length > 0 && (
+      {isLoading ? (
+        <div className="relative">
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-300 dark:text-gray-600 pointer-events-none" />
+          <div className="w-full bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-700 rounded-lg pl-9 pr-4 py-2.5 shadow-sm animate-pulse">
+            <div className="h-4 w-32 bg-gray-200 dark:bg-gray-600 rounded" />
+          </div>
+        </div>
+      ) : phrases.length > 0 && (
         <div className="relative">
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           <input
@@ -210,11 +222,16 @@ export default function PhrasesPage() {
 
       {/* Phrases List */}
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse w-3/4 mb-2" />
-              <div className="h-3 bg-gray-100 dark:bg-gray-600 rounded animate-pulse w-1/3" />
+            <div key={i} className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
+              <div className="w-full flex items-center justify-between p-4">
+                <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse flex-1 max-w-[70%] mr-4" />
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <div className="h-3 w-10 bg-gray-100 dark:bg-gray-700 rounded animate-pulse hidden sm:block" />
+                  <div className="h-4 w-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+                </div>
+              </div>
             </div>
           ))}
         </div>

@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { BookOpen, ChevronLeft, ChevronRight, FileMinus, FileSearch, FileText, Home, LogOut, MessageSquare, Settings, Sparkles } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, FileMinus, FileSearch, FileText, Home, LogOut, MessageSquare, NotebookPen, Settings, Sparkles } from "lucide-react";
 
 import type { DashboardPageKey } from "@/components/dashboard/layout/DashboardLayout";
 import { isPresetAvatar } from "@/lib/avatars";
@@ -32,6 +32,7 @@ export default function Sidebar({ user, isTester, isAdmin = false, activePage, o
     { icon: FileSearch, label: "Sözlük", href: "/dashboard/dictionary", key: "dictionary" },
     { icon: FileMinus, label: "Gramer", href: "/dashboard/grammar", key: "grammar" },
     { icon: MessageSquare, label: "Kalıplarım", href: "/dashboard/phrases", key: "phrases", adminOnly: true },
+    { icon: NotebookPen, label: "Kelime Notlarım", href: "/dashboard/notes", key: "notes" },
     { icon: Settings, label: "Ayarlar", href: "/dashboard/settings", key: "settings" },
   ];
   const menuItems = allMenuItems.filter(item => !item.adminOnly || isAdmin);
@@ -107,7 +108,7 @@ export default function Sidebar({ user, isTester, isAdmin = false, activePage, o
 
         {menuItems.map((item) => {
           const Icon = item.icon;
-          const isDisabled = isTester && item.key === "settings";
+          const isDisabled = isTester && (item.key === "settings" || item.key === "notes");
           const isActive = activePage === item.key;
 
           return (

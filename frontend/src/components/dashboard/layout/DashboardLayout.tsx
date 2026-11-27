@@ -13,7 +13,8 @@ export type DashboardPageKey =
   | "grammar"
   | "oxford"
   | "settings"
-  | "phrases";
+  | "phrases"
+  | "notes";
 
 interface DashboardUser {
   name: string;
@@ -74,7 +75,8 @@ export default function DashboardLayout({ activePage, children, }: DashboardLayo
     grammar: "Gramer",
     oxford: "Oxford Liste",
     settings: "Ayarlar",
-    phrases: "Kalıplarım"
+    phrases: "Kalıplarım",
+    notes: "Kelime Notlarım"
   };
 
   return (
@@ -113,7 +115,7 @@ export default function DashboardLayout({ activePage, children, }: DashboardLayo
           pageTitle={pageTitles[activePage]}
         />
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-7">
           {children(dashboardUser)}
         </main>
       </div>
