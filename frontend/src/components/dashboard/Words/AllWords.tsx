@@ -99,10 +99,13 @@ export default function AllWords() {
     );
   }, [router, searchTerm, type, favoriteFilter, unknownFilter, limit, currentPage]);
 
+  const updateUrlRef = useRef(updateUrl);
+  updateUrlRef.current = updateUrl;
+  const routerRef = useRef(router);
+  routerRef.current = router;
+
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
-    setCurrentPage(1);
-    updateUrl({ search: value }, true);
   };
 
   const handlePageChange = (page: number) => {
@@ -111,13 +114,15 @@ export default function AllWords() {
   };
 
   useEffect(() => {
-    if (!isInitialized) return;
+    if (!isInitialized || searchTerm === debouncedSearchTerm) return;
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
-    }, 500);
+      setCurrentPage(1);
+      updateUrlRef.current({ search: searchTerm }, true);
+    }, 600);
 
     return () => clearTimeout(timer);
-  }, [isInitialized, searchTerm]);
+  }, [isInitialized, searchTerm, debouncedSearchTerm]);
 
   useEffect(() => {
     if (!isInitialized) return;
@@ -148,8 +153,8 @@ export default function AllWords() {
           if (type) query.type = type;
           if (favoriteFilter) query.favorite = favoriteFilter;
           if (unknownFilter) query.unknown = unknownFilter;
-          void router.replace(
-            { pathname: router.pathname, query },
+          void routerRef.current.replace(
+            { pathname: routerRef.current.pathname, query },
             undefined,
             { shallow: true, scroll: false },
           );
@@ -175,7 +180,7 @@ export default function AllWords() {
     return () => {
       requestId.current += 1;
     };
-  }, [isInitialized, limit, currentPage, type, favoriteFilter, unknownFilter, debouncedSearchTerm, router]);
+  }, [isInitialized, limit, currentPage, type, favoriteFilter, unknownFilter, debouncedSearchTerm]);
 
   const totalPages = Math.ceil(totalWords / limit);
 
