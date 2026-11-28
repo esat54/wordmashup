@@ -53,7 +53,7 @@ const games: Game[] = [
     iconColor: "text-sky-600 dark:text-sky-400",
     href: "/game/flashcard",
     features: ["Aralıklı Tekrar", "Favorilerim", "Görsel Hafıza", "Sesli Okuma", "İlerleme Takibi", "Özel Desteler"],
-    previewLabel: "Yakında Geliyor",
+    previewLabel: "Flashcards'a Başla",
   },
   {
     id: "match",
