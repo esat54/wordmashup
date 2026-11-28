@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, Gamepad2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 
@@ -11,13 +11,14 @@ export default function HomeHeader() {
   const { toggleDarkMode } = useTheme();
 
   const isGame = router.pathname?.startsWith("/game") || router.asPath?.startsWith("/game");
-
+  const isFlashcard = router.pathname === "/game/flashcard";
+  const isGameDetail = isFlashcard || router.pathname === "/game/quiz";
   return (
     <header className="relative z-50">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="relative flex flex-wrap items-center justify-between min-h-[4rem]">
 
-          <div className="flex-shrink-0">
+          <div className="flex-shrink-0 flex items-center h-16">
             <Link
               href="/"
               className="flex items-center rounded-lg px-1 outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0"
@@ -29,7 +30,26 @@ export default function HomeHeader() {
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          {isFlashcard && (
+            <div
+              id="flashcard-header-slot"
+              className="order-last w-full flex justify-center pt-1 pb-3 min-[900px]:absolute min-[900px]:inset-y-0 min-[900px]:left-0 min-[900px]:right-0 min-[900px]:w-auto min-[900px]:items-center min-[900px]:p-0 min-[900px]:pointer-events-none lg:right-[324px]"
+            />
+          )}
+
+          <div className={`flex items-center h-16 gap-3 ${isFlashcard ? "lg:w-[300px]" : ""}`}>
+            {isGameDetail && (
+              <Link
+                href="/game"
+                className={`inline-flex items-center justify-center gap-2 p-2 sm:px-3 ${isFlashcard ? "lg:flex-1" : ""} rounded-lg text-sm font-semibold transition-colors outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 bg-gray-100 hover:bg-gray-200 text-blue-600 hover:text-blue-700 dark:bg-gray-800 dark:text-blue-400 dark:hover:bg-gray-700 dark:hover:text-blue-300`}
+                title="Tüm Oyunlar"
+                aria-label="Tüm Oyunlar"
+              >
+                <Gamepad2 className="w-5 h-5" />
+                <span className={isFlashcard ? "hidden lg:inline" : "hidden sm:inline"}>Tüm Oyunlar</span>
+              </Link>
+            )}
+
             {isGame && (
               <button
                 type="button"
@@ -43,6 +63,7 @@ export default function HomeHeader() {
                 <Moon className="w-5 h-5 hidden dark:block" />
               </button>
             )}
+
 
             {ready && (
               isLoggedIn ? (
