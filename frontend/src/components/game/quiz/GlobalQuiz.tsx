@@ -1,7 +1,7 @@
 
 import Link from "next/link";
 import { useState, useEffect, useMemo } from "react";
-import { AreaChart, BookOpen, ArrowRight, Gamepad2, LayoutDashboard, FileText, FileSearch, FileMinus } from "lucide-react";
+import { AreaChart, BookOpen, ArrowRight, LayoutDashboard, FileText, FileSearch, FileMinus } from "lucide-react";
 import { quizApi } from "@/lib/api";
 import WordCard from "./WordCard";
 import { useQuizLogic } from "./useQuizLogic";
@@ -250,42 +250,8 @@ export default function GlobalQuiz({ currentView, setCurrentView, canAccessUserQ
                 </div>
 
                 <div className="hidden lg:flex flex-col gap-3 w-full lg:w-auto flex-1">
-                    {/* right sidebar 2 (game hub navigation) */}
-                    <div className="w-full lg:w-[320px] shrink-0 self-start flex flex-col rounded-lg border border-slate-200 dark:border-gray-700 bg-gradient-to-br from-blue-50 to-white dark:from-gray-900 dark:to-gray-800 shadow-md overflow-hidden">
-
-                        <div className="p-5 md:p-4 lg:p-5 flex flex-col gap-3 md:gap-2 lg:gap-3 flex-1">
-
-                            <div className="flex items-center gap-3">
-                                <div className="flex h-11 w-11 md:h-10 md:w-10 lg:h-11 lg:w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-500/20 flex-shrink-0">
-                                    <Gamepad2 className="w-5 h-5 md:w-4 md:h-4 lg:w-5 lg:h-5" />
-                                </div>
-
-                                <div className="min-w-0">
-                                    <p className="text-[11px] md:text-[10px] lg:text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
-                                        Oyun Merkezi
-                                    </p>
-                                    <h3 className="text-sm md:text-xs lg:text-sm font-bold text-slate-900 dark:text-white truncate whitespace-nowrap">
-                                        Tüm Oyunlara Dön
-                                    </h3>
-                                </div>
-                            </div>
-
-                            <p className="text-[12px] md:text-[11px] lg:text-[12px] leading-5 md:leading-4 lg:leading-5 text-slate-500 dark:text-slate-400 line-clamp-2">
-                                Quiz modundan çıkıp tüm oyun kategorilerine geri dönebilirsin.
-                            </p>
-
-                            <Link
-                                href="/game"
-                                className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition hover:bg-blue-700 active:scale-[0.98]"
-                            >
-                                <span className="whitespace-nowrap">Tüm Oyunlara Git</span>
-                                <ArrowRight className="w-4 h-4" />
-                            </Link>
-                        </div>
-                    </div>
-
                     {/* right sidebar 3 (dashboard navigation) */}
-                    <div className="w-full lg:w-[320px] shrink-0 self-start flex flex-col rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-md overflow-hidden mt-auto">
+                    <div className="w-full lg:w-[320px] shrink-0 self-start flex flex-col rounded-xl border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-md overflow-hidden">
                         <div className="p-5 md:p-4 lg:p-5 flex flex-col gap-4 flex-1">
 
                             <div className="flex items-center justify-center gap-2 mb-1">
