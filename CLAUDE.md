@@ -74,6 +74,7 @@ Next.js 16 using the **Pages Router** (`src/pages/`), not the App Router — rou
 - Do not commit, push, or deploy without approval.
 - Run relevant lint and build checks after implementation.
 - Update README.md when API contracts change.
+- Never add code comments (`//`, `/* */`, JSX `{/* */}`, JSDoc) when writing or editing code.
 
 ## Token Efficiency
 

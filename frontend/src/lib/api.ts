@@ -368,15 +368,17 @@ export const phraseApi = {
 
 export type NoteCategory = "verbs" | "nouns" | "adjectives" | "adverbs" | "phrasalVerbs" | "phrases1" | "phrases2" | "other";
 
+export type LearnedCategory = "verbs" | "nouns" | "adjectives" | "adverbs" | "phrasalVerbs";
+
 export const notesApi = {
 
     getNotes: () =>
-        apiRequest<{ notes: Record<NoteCategory, string> }>("/api/notes", { method: "GET" }),
+        apiRequest<{ notes: Record<NoteCategory, string>; learned: Record<LearnedCategory, string> }>("/api/notes", { method: "GET" }),
 
-    updateNote: (category: NoteCategory, text: string) =>
-        apiRequest<{ category: NoteCategory; text: string }>(`/api/notes/${category}`, {
+    updateNote: (category: NoteCategory, text: string, learned?: string) =>
+        apiRequest<{ category: NoteCategory; text: string; learned?: string }>(`/api/notes/${category}`, {
             method: "PUT",
-            body: JSON.stringify({ text }),
+            body: JSON.stringify(learned === undefined ? { text } : { text, learned }),
         }),
 
 };

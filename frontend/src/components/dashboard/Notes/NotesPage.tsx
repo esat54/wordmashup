@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ClipboardEvent, KeyboardEvent, MouseEvent, TextareaHTMLAttributes } from "react";
+import { CheckCircle2, Undo2 } from "lucide-react";
 import { notesApi, NoteCategory } from "@/lib/api";
 
 const CATEGORIES: { key: NoteCategory; label: string }[] = [
@@ -22,6 +24,65 @@ function draftKey(email: string, category: NoteCategory) {
   return `notes-draft:${email}:${category}`;
 }
 
+function learnedDraftKey(email: string, category: NoteCategory) {
+  return `notes-learned-draft:${email}:${category}`;
+}
+
+type NoteRow = { left: string; right: string };
+
+const LEGACY_GAP = /^(\S.*?) {3,}(\S.*)$/;
+
+function parseRows(text: string): NoteRow[] {
+  return text.split("\n").map((line) => {
+    const tab = line.indexOf("\t");
+    if (tab !== -1) return { left: line.slice(0, tab), right: line.slice(tab + 1) };
+    const legacy = LEGACY_GAP.exec(line);
+    if (legacy) return { left: legacy[1], right: legacy[2] };
+    return { left: line, right: "" };
+  });
+}
+
+function serializeRows(rows: NoteRow[]): string {
+  return rows
+    .map(({ left, right }) => (right || / {3,}/.test(left) ? `${left}\t${right}` : left))
+    .join("\n");
+}
+
+const toSingleLine = (value: string) => value.replace(/[\t\r\n]+/g, " ");
+const joinText = (a: string, b: string) => (a && b ? `${a} ${b}` : a || b);
+
+type FieldSide = "left" | "right";
+
+const EXAMPLE_CATEGORIES = new Set<NoteCategory>(["verbs", "nouns", "adjectives", "adverbs", "phrasalVerbs"]);
+
+const FIELD_TEXT = "text-sm leading-relaxed";
+
+interface AutoGrowFieldProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  value: string;
+  fieldRef: (el: HTMLTextAreaElement | null) => void;
+  boxClassName: string;
+}
+
+function AutoGrowField({ value, fieldRef, boxClassName, className = "", ...rest }: AutoGrowFieldProps) {
+  return (
+    <div className="grid min-w-0">
+      <div
+        aria-hidden="true"
+        className={`invisible col-start-1 row-start-1 whitespace-pre-wrap break-words ${FIELD_TEXT} ${boxClassName}`}
+      >
+        {value + " "}
+      </div>
+      <textarea
+        ref={fieldRef}
+        rows={1}
+        value={value}
+        className={`col-start-1 row-start-1 w-full resize-none overflow-hidden whitespace-pre-wrap break-words ${FIELD_TEXT} ${boxClassName} ${className}`}
+        {...rest}
+      />
+    </div>
+  );
+}
+
 export default function NotesPage({ user }: NotesPageProps) {
   const [activeCategory, setActiveCategory] = useState<NoteCategory>("verbs");
   const [texts, setTexts] = useState<Record<NoteCategory, string>>({
@@ -32,13 +93,22 @@ export default function NotesPage({ user }: NotesPageProps) {
     verbs: "idle", nouns: "idle", adjectives: "idle", adverbs: "idle",
     phrasalVerbs: "idle", phrases1: "idle", phrases2: "idle", other: "idle",
   });
+  const [learned, setLearned] = useState<Record<NoteCategory, string>>({
+    verbs: "", nouns: "", adjectives: "", adverbs: "",
+    phrasalVerbs: "", phrases1: "", phrases2: "", other: "",
+  });
   const [loading, setLoading] = useState(true);
 
   const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const requestSeq = useRef<Record<string, number>>({});
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const mirrorRef = useRef<HTMLTextAreaElement>(null);
+  const leftRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
+  const rightRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
+  const pendingFocus = useRef<{ index: number; side: FieldSide; pos: number } | null>(null);
   const didUserInitiateSwitch = useRef(false);
+  const textsRef = useRef(texts);
+  textsRef.current = texts;
+  const learnedRef = useRef(learned);
+  learnedRef.current = learned;
 
   useEffect(() => {
     let cancelled = false;
@@ -62,7 +132,25 @@ export default function NotesPage({ user }: NotesPageProps) {
           }
         });
 
+        EXAMPLE_CATEGORIES.forEach((key) => {
+          merged[key] = merged[key].split("\n").filter((line) => line.trim() !== "").join("\n");
+        });
+
+        const mergedLearned: Record<NoteCategory, string> = {
+          verbs: "", nouns: "", adjectives: "", adverbs: "",
+          phrasalVerbs: "", phrases1: "", phrases2: "", other: "",
+        };
+        EXAMPLE_CATEGORIES.forEach((key) => {
+          mergedLearned[key] = res.learned?.[key as keyof typeof res.learned] || "";
+          try {
+            const draft = localStorage.getItem(learnedDraftKey(user.email, key));
+            if (draft !== null) mergedLearned[key] = draft;
+          } catch {
+          }
+        });
+
         setTexts(merged);
+        setLearned(mergedLearned);
       } catch (e) {
         console.error("Notlar yüklenemedi:", e);
       } finally {
@@ -76,8 +164,8 @@ export default function NotesPage({ user }: NotesPageProps) {
   }, [user.email]);
 
   useEffect(() => {
-    if (didUserInitiateSwitch.current && textareaRef.current) {
-      const el = textareaRef.current;
+    if (didUserInitiateSwitch.current && leftRefs.current[0]) {
+      const el = leftRefs.current[0];
       // Sayfayı her kategori değişiminde en üste al; aksi halde önceki kategoride
       // aşağıda kalınmışsa, imleç metnin sonuna taşınırken tarayıcı sayfayı
       // otomatik olarak aşağı kaydırıyordu (uzun metinlerde "en aşağıya kayma").
@@ -88,18 +176,24 @@ export default function NotesPage({ user }: NotesPageProps) {
     didUserInitiateSwitch.current = false;
   }, [activeCategory]);
 
-  // Textarea yüksekliğini içeriğe göre otomatik ayarla (iç scrollbar olmadan).
-  // Gerçek (görünen) textarea'nın height'ı doğrudan "auto" yapılmıyor — bu, yazarken
-  // kutunun küçülüp büyümesine ve görünür bir "zıplama"ya sebep oluyordu. Bunun yerine
-  // görünmez bir aynı (mirror) textarea üzerinden doğru yükseklik ölçülüp tek seferde uygulanıyor.
+  const hasExamples = EXAMPLE_CATEGORIES.has(activeCategory);
+  const rows = useMemo(() => parseRows(texts[activeCategory]), [texts, activeCategory]);
+  const [openRow, setOpenRow] = useState<number | null>(null);
+
+  const focusField = (index: number, side: FieldSide, pos: number) => {
+    const el = (side === "left" ? leftRefs : rightRefs).current[index];
+    if (!el) return;
+    const caret = Math.min(pos, el.value.length);
+    el.focus();
+    el.setSelectionRange(caret, caret);
+  };
+
   useLayoutEffect(() => {
-    const mirror = mirrorRef.current;
-    const real = textareaRef.current;
-    if (!mirror || !real) return;
-    mirror.style.height = "0px";
-    const measuredHeight = mirror.scrollHeight;
-    real.style.height = `${measuredHeight}px`;
-  }, [texts[activeCategory], activeCategory, loading]);
+    const pending = pendingFocus.current;
+    if (!pending) return;
+    pendingFocus.current = null;
+    focusField(pending.index, pending.side, pending.pos);
+  }, [texts, openRow]);
 
   const saveToDraft = (category: NoteCategory, value: string) => {
     try {
@@ -112,6 +206,7 @@ export default function NotesPage({ user }: NotesPageProps) {
   const clearDraft = (category: NoteCategory) => {
     try {
       localStorage.removeItem(draftKey(user.email, category));
+      localStorage.removeItem(learnedDraftKey(user.email, category));
     } catch {
       // yoksay
     }
@@ -127,7 +222,7 @@ export default function NotesPage({ user }: NotesPageProps) {
     requestSeq.current[category] = seq;
     setStatuses((prev) => ({ ...prev, [category]: "saving" }));
 
-    notesApi.updateNote(category, value)
+    notesApi.updateNote(category, value, EXAMPLE_CATEGORIES.has(category) ? learnedRef.current[category] : undefined)
       .then(() => {
         if (requestSeq.current[category] !== seq) return;
         clearDraft(category);
@@ -151,17 +246,158 @@ export default function NotesPage({ user }: NotesPageProps) {
     scheduleSave(category, value);
   };
 
+  const setLearnedFor = (category: NoteCategory, value: string) => {
+    learnedRef.current = { ...learnedRef.current, [category]: value };
+    setLearned(learnedRef.current);
+    try {
+      localStorage.setItem(learnedDraftKey(user.email, category), value);
+    } catch {
+    }
+  };
+
+  const learnedRows = useMemo(
+    () => parseRows(learned[activeCategory]).filter((r) => r.left.trim() !== "" || r.right.trim() !== ""),
+    [learned, activeCategory]
+  );
+
+  const markLearned = (index: number) => {
+    setOpenRow(null);
+    setLearnedFor(activeCategory, serializeRows([rows[index], ...learnedRows]));
+    commitRows(rows.filter((_, k) => k !== index));
+  };
+
+  const restoreLearned = (index: number) => {
+    const contentRows = rows.filter((r) => r.left.trim() !== "" || r.right.trim() !== "");
+    setLearnedFor(activeCategory, serializeRows(learnedRows.filter((_, k) => k !== index)));
+    commitRows([...contentRows, learnedRows[index]]);
+  };
+
+  const commitRows = (next: NoteRow[], focus?: { index: number; side: FieldSide; pos: number }) => {
+    if (focus) pendingFocus.current = focus;
+    handleChange(activeCategory, serializeRows(next));
+  };
+
+  const updateRow = (index: number, patch: Partial<NoteRow>) => {
+    const next = rows.slice();
+    next[index] = { ...rows[index], ...patch };
+    commitRows(next);
+  };
+
+  const isSingleLine = (el: HTMLTextAreaElement) =>
+    el.clientHeight < parseFloat(getComputedStyle(el).lineHeight) * 1.5;
+
+  const handleVerticalArrow = (e: KeyboardEvent<HTMLTextAreaElement>, index: number, side: FieldSide) => {
+    const el = e.currentTarget;
+    const up = e.key === "ArrowUp";
+    const target = up ? index - 1 : index + 1;
+    if (target < 0 || target >= rows.length) return;
+    if (!isSingleLine(el) && el.selectionStart !== (up ? 0 : el.value.length)) return;
+    e.preventDefault();
+    const rightEl = rightRefs.current[target];
+    const targetSide: FieldSide = side === "right" && rightEl && rightEl.offsetParent !== null ? "right" : "left";
+    focusField(target, targetSide, el.selectionStart);
+  };
+
+  const handleLeftKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>, index: number) => {
+    if (e.nativeEvent.isComposing) return;
+    const el = e.currentTarget;
+    const { selectionStart: start, selectionEnd: end, value } = el;
+    const row = rows[index];
+    const noModifiers = !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey;
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const next = rows.slice();
+      const before = value.slice(0, start);
+      if (before === "" && (value !== "" || row.right !== "")) {
+        next.splice(index, 0, { left: "", right: "" });
+      } else {
+        next.splice(index, 1, { left: before, right: row.right }, { left: value.slice(end), right: "" });
+      }
+      commitRows(next, { index: index + 1, side: "left", pos: 0 });
+    } else if (e.key === "Backspace" && start === 0 && end === 0 && index > 0) {
+      e.preventDefault();
+      const prev = rows[index - 1];
+      const next = rows.slice();
+      next.splice(index - 1, 2, { left: prev.left + row.left, right: joinText(prev.right, row.right) });
+      commitRows(next, { index: index - 1, side: "left", pos: prev.left.length });
+    } else if (e.key === "Delete" && start === value.length && end === value.length && index < rows.length - 1) {
+      e.preventDefault();
+      const following = rows[index + 1];
+      const next = rows.slice();
+      next.splice(index, 2, { left: row.left + following.left, right: joinText(row.right, following.right) });
+      commitRows(next, { index, side: "left", pos: row.left.length });
+    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && noModifiers && start === end) {
+      handleVerticalArrow(e, index, "left");
+    } else if (e.key === "Tab" && noModifiers && !row.right && row.left.trim() !== "") {
+      e.preventDefault();
+      pendingFocus.current = { index, side: "right", pos: 0 };
+      setOpenRow(index);
+    }
+  };
+
+  const handleRightKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>, index: number) => {
+    if (e.nativeEvent.isComposing) return;
+    const el = e.currentTarget;
+    const noModifiers = !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey;
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const next = rows.slice();
+      next.splice(index + 1, 0, { left: "", right: "" });
+      commitRows(next, { index: index + 1, side: "left", pos: 0 });
+    } else if (e.key === "Backspace" && el.value === "") {
+      e.preventDefault();
+      focusField(index, "left", rows[index].left.length);
+    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && noModifiers && el.selectionStart === el.selectionEnd) {
+      handleVerticalArrow(e, index, "right");
+    }
+  };
+
+  const handleLeftPaste = (e: ClipboardEvent<HTMLTextAreaElement>, index: number) => {
+    const pasted = e.clipboardData.getData("text/plain");
+    if (!/[\t\r\n]/.test(pasted)) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const before = el.value.slice(0, el.selectionStart);
+    const after = el.value.slice(el.selectionEnd);
+    const pastedRows = parseRows(pasted.replace(/\r\n?/g, "\n"));
+    const last = pastedRows.length - 1;
+    const inserted = pastedRows.map((p, k) => ({
+      left: (k === 0 ? before : "") + p.left + (k === last ? after : ""),
+      right: k === 0 ? joinText(rows[index].right, p.right) : p.right,
+    }));
+    const next = rows.slice();
+    next.splice(index, 1, ...inserted);
+    commitRows(next, {
+      index: index + last,
+      side: "left",
+      pos: (last === 0 ? before.length : 0) + pastedRows[last].left.length,
+    });
+  };
+
+  const handleEditorMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("textarea, button")) return;
+    const rowEl = target.closest<HTMLElement>("[data-row]");
+    const index = rowEl ? Number(rowEl.dataset.row) : rows.length - 1;
+    e.preventDefault();
+    focusField(index, "left", rows[index]?.left.length ?? 0);
+  };
+
   useEffect(() => {
     const retryUnsaved = () => {
       CATEGORIES.forEach(({ key }) => {
         let draft: string | null = null;
+        let learnedDraft: string | null = null;
         try {
           draft = localStorage.getItem(draftKey(user.email, key));
+          learnedDraft = localStorage.getItem(learnedDraftKey(user.email, key));
         } catch {
           return;
         }
-        if (draft !== null) {
-          persist(key, draft);
+        if (draft !== null || learnedDraft !== null) {
+          persist(key, draft ?? textsRef.current[key]);
         }
       });
     };
@@ -234,25 +470,117 @@ export default function NotesPage({ user }: NotesPageProps) {
       {/* Not alanı */}
       {loading ? (
         <div className="min-h-[50vh] rounded-lg bg-gray-100 dark:bg-gray-800 animate-pulse" />
+      ) : !hasExamples ? (
+        <AutoGrowField
+          value={texts[activeCategory]}
+          fieldRef={(el) => {
+            leftRefs.current[0] = el;
+          }}
+          boxClassName="min-h-[50vh] border rounded-lg px-4 py-3.5"
+          className="text-gray-900 dark:text-white bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 focus:outline-none placeholder-gray-400 dark:placeholder-gray-500 transition-colors"
+          placeholder={`${CATEGORIES.find((c) => c.key === activeCategory)?.label} ile ilgili kelimelerini buraya not al...`}
+          onChange={(e) => handleChange(activeCategory, e.target.value)}
+        />
       ) : (
-        <div className="relative">
-          {/* Görünmez ölçüm kutusu: yükseklik hesaplaması burada yapılır, gerçek textarea hiçbir zaman "auto"ya resetlenmez */}
-          <textarea
-            ref={mirrorRef}
-            value={texts[activeCategory]}
-            readOnly
-            tabIndex={-1}
-            aria-hidden="true"
-            className="invisible absolute top-0 left-0 -z-10 w-full overflow-hidden resize-none text-sm leading-relaxed border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3.5"
-          />
-          <textarea
-            ref={textareaRef}
-            value={texts[activeCategory]}
-            onChange={(e) => handleChange(activeCategory, e.target.value)}
-            placeholder={`${CATEGORIES.find((c) => c.key === activeCategory)?.label} ile ilgili kelimelerini buraya not al...`}
-            className="w-full min-h-[50vh] overflow-hidden resize-none text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3.5 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-600 focus:border-transparent placeholder-gray-400 dark:placeholder-gray-500 transition-colors"
-          />
+        <>
+        <div
+          onMouseDown={handleEditorMouseDown}
+          className="min-h-[50vh] cursor-text space-y-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3.5 transition-colors"
+        >
+          {rows.map((row, i) => {
+            const rightVisibility = row.right || openRow === i ? "block" : "hidden";
+            const hasContent = row.left.trim() !== "" || row.right.trim() !== "";
+
+            return (
+              <div
+                key={i}
+                data-row={i}
+                className="relative -mx-4 pl-4 pr-12 bg-gray-50 dark:bg-white/[0.03] sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-x-4 sm:items-start"
+              >
+                <AutoGrowField
+                  value={row.left}
+                  fieldRef={(el) => {
+                    leftRefs.current[i] = el;
+                  }}
+                  aria-label={`Satır ${i + 1}`}
+                  boxClassName="border border-transparent px-0 py-px"
+                  className="bg-transparent text-gray-900 dark:text-white focus:outline-none placeholder-gray-400 dark:placeholder-gray-500"
+                  placeholder={
+                    rows.length === 1 && i === 0
+                      ? `${CATEGORIES.find((c) => c.key === activeCategory)?.label} ile ilgili kelimelerini buraya not al...`
+                      : undefined
+                  }
+                  onChange={(e) => updateRow(i, { left: toSingleLine(e.target.value) })}
+                  onKeyDown={(e) => handleLeftKeyDown(e, i)}
+                  onPaste={(e) => handleLeftPaste(e, i)}
+                />
+                <div className={`${rightVisibility} pl-3 sm:pl-0`}>
+                  <AutoGrowField
+                    value={row.right}
+                    fieldRef={(el) => {
+                      rightRefs.current[i] = el;
+                    }}
+                    aria-label={`Satır ${i + 1} örnek cümle`}
+                    boxClassName="border border-transparent px-0 py-px"
+                    className="bg-transparent text-gray-700 dark:text-gray-300 focus:outline-none placeholder-gray-400 dark:placeholder-gray-500"
+                    placeholder="Örnek cümle..."
+                    onChange={(e) => updateRow(i, { right: toSingleLine(e.target.value) })}
+                    onKeyDown={(e) => handleRightKeyDown(e, i)}
+                    onBlur={(e) => {
+                      if (e.currentTarget.value === "") setOpenRow((current) => (current === i ? null : current));
+                    }}
+                  />
+                </div>
+                {hasContent && (
+                  <button
+                    type="button"
+                    onClick={() => markLearned(i)}
+                    title="Öğrendim"
+                    aria-label={`Satır ${i + 1}: öğrendim`}
+                    className="absolute right-3 top-[5px] text-gray-300 dark:text-gray-600 hover:text-green-600 dark:hover:text-green-400 transition-colors"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
+
+        {learnedRows.length > 0 && (
+          <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3.5">
+            <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 mb-3">
+              Öğrendiklerim ({learnedRows.length})
+            </h3>
+            <div className="space-y-3">
+              {learnedRows.map((row, j) => (
+                <div
+                  key={j}
+                  className={`relative -mx-4 pl-4 pr-12 bg-gray-50 dark:bg-white/[0.03] sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-x-4 sm:items-start ${FIELD_TEXT}`}
+                >
+                  <div className="py-px border border-transparent whitespace-pre-wrap break-words text-gray-500 dark:text-gray-400">
+                    {row.left}
+                  </div>
+                  {row.right && (
+                    <div className="pl-3 sm:pl-0 py-px border border-transparent whitespace-pre-wrap break-words text-gray-400 dark:text-gray-500">
+                      {row.right}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => restoreLearned(j)}
+                    title="Listeye geri al"
+                    aria-label={`${row.left}: listeye geri al`}
+                    className="absolute right-3 top-[5px] text-gray-300 dark:text-gray-600 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                  >
+                    <Undo2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        </>
       )}
     </div>
   );

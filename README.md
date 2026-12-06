@@ -166,8 +166,8 @@ Tüm korumalı rotalar istek başlığında `Authorization: Bearer <token>` gere
 
 | Yöntem | Rota | Auth | Açıklama |
 |---|---|:---:|---|
-| `GET` | `/api/notes` | 🔒 | Kullanıcının kategori bazlı kelime notlarını getirir (Fiiller, İsimler, Sıfatlar, Zarflar, Phrasal Verbler, Kalıplar 1, Kalıplar 2, Diğer) |
-| `PUT` | `/api/notes/:category` | 🔒 | Belirtilen kategorinin not metnini günceller (`category`: `verbs`, `nouns`, `adjectives`, `adverbs`, `phrasalVerbs`, `phrases1`, `phrases2`, `other`) |
+| `GET` | `/api/notes` | 🔒 | Kullanıcının kategori bazlı kelime notlarını (`notes`) ve "Öğrendiklerim" listelerini (`learned`: yalnızca `verbs`, `nouns`, `adjectives`, `adverbs`, `phrasalVerbs`) getirir |
+| `PUT` | `/api/notes/:category` | 🔒 | Belirtilen kategorinin not metnini (`text`) günceller (`category`: `verbs`, `nouns`, `adjectives`, `adverbs`, `phrasalVerbs`, `phrases1`, `phrases2`, `other`). İsteğe bağlı `learned` alanı, aynı istekte o kategorinin "Öğrendiklerim" metnini de kaydeder (yalnızca örnek cümleli 5 kategori) |
 
 ### 🩺 Sistem Durumu
 
