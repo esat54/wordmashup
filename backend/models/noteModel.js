@@ -14,6 +14,7 @@ const noteSchema = new mongoose.Schema({
     adjectives: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
     adverbs: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
     phrasalVerbs: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
+    idioms: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
     phrases1: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
     phrases2: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
     other: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
@@ -22,7 +23,8 @@ const noteSchema = new mongoose.Schema({
         nouns: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
         adjectives: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
         adverbs: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
-        phrasalVerbs: { type: String, default: '', maxlength: NOTE_MAX_LENGTH }
+        phrasalVerbs: { type: String, default: '', maxlength: NOTE_MAX_LENGTH },
+        idioms: { type: String, default: '', maxlength: NOTE_MAX_LENGTH }
     }
 }, {
     timestamps: true
@@ -32,5 +34,5 @@ const Note = mongoose.model('Note', noteSchema);
 
 module.exports = Note;
 module.exports.NOTE_MAX_LENGTH = NOTE_MAX_LENGTH;
-module.exports.NOTE_CATEGORIES = ['verbs', 'nouns', 'adjectives', 'adverbs', 'phrasalVerbs', 'phrases1', 'phrases2', 'other'];
-module.exports.LEARNED_CATEGORIES = ['verbs', 'nouns', 'adjectives', 'adverbs', 'phrasalVerbs'];
+module.exports.NOTE_CATEGORIES = ['verbs', 'nouns', 'adjectives', 'adverbs', 'phrasalVerbs', 'idioms', 'phrases1', 'phrases2', 'other'];
+module.exports.LEARNED_CATEGORIES = ['verbs', 'nouns', 'adjectives', 'adverbs', 'phrasalVerbs', 'idioms'];

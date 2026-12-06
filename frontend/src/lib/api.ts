@@ -366,9 +366,9 @@ export const phraseApi = {
 
 };
 
-export type NoteCategory = "verbs" | "nouns" | "adjectives" | "adverbs" | "phrasalVerbs" | "phrases1" | "phrases2" | "other";
+export type NoteCategory = "verbs" | "nouns" | "adjectives" | "adverbs" | "phrasalVerbs" | "idioms" | "phrases1" | "phrases2" | "other";
 
-export type LearnedCategory = "verbs" | "nouns" | "adjectives" | "adverbs" | "phrasalVerbs";
+export type LearnedCategory = "verbs" | "nouns" | "adjectives" | "adverbs" | "phrasalVerbs" | "idioms";
 
 export const notesApi = {
 

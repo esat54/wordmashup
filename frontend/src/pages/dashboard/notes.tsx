@@ -15,13 +15,7 @@ export default function DashboardNotesPage() {
     }
   }, [ready, isTester, router]);
 
-  if (!ready || isTester) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center flex-col">
-        <div className="text-gray-600 dark:text-gray-400 animate-pulse">Yükleniyor...</div>
-      </div>
-    );
-  }
+  if (ready && isTester) return null;
 
   return (
     <>

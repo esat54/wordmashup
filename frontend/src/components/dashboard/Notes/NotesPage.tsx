@@ -9,6 +9,7 @@ const CATEGORIES: { key: NoteCategory; label: string }[] = [
   { key: "adjectives", label: "Sıfatlar" },
   { key: "adverbs", label: "Zarflar" },
   { key: "phrasalVerbs", label: "Phrasal Verbler" },
+  { key: "idioms", label: "Idioms" },
   { key: "phrases1", label: "Kalıplar 1" },
   { key: "phrases2", label: "Kalıplar 2" },
   { key: "other", label: "Diğer" },
@@ -53,7 +54,11 @@ const joinText = (a: string, b: string) => (a && b ? `${a} ${b}` : a || b);
 
 type FieldSide = "left" | "right";
 
-const EXAMPLE_CATEGORIES = new Set<NoteCategory>(["verbs", "nouns", "adjectives", "adverbs", "phrasalVerbs"]);
+const EXAMPLE_CATEGORIES = new Set<NoteCategory>(["verbs", "nouns", "adjectives", "adverbs", "phrasalVerbs", "idioms"]);
+
+const SKELETON_ROWS: [number, number][] = [
+  [55, 70], [40, 0], [65, 0], [45, 80], [50, 0], [60, 0], [35, 55], [55, 0], [45, 0], [62, 65],
+];
 
 const FIELD_TEXT = "text-sm leading-relaxed";
 
@@ -87,15 +92,15 @@ export default function NotesPage({ user }: NotesPageProps) {
   const [activeCategory, setActiveCategory] = useState<NoteCategory>("verbs");
   const [texts, setTexts] = useState<Record<NoteCategory, string>>({
     verbs: "", nouns: "", adjectives: "", adverbs: "",
-    phrasalVerbs: "", phrases1: "", phrases2: "", other: "",
+    phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "",
   });
   const [statuses, setStatuses] = useState<Record<NoteCategory, SaveStatus>>({
     verbs: "idle", nouns: "idle", adjectives: "idle", adverbs: "idle",
-    phrasalVerbs: "idle", phrases1: "idle", phrases2: "idle", other: "idle",
+    phrasalVerbs: "idle", idioms: "idle", phrases1: "idle", phrases2: "idle", other: "idle",
   });
   const [learned, setLearned] = useState<Record<NoteCategory, string>>({
     verbs: "", nouns: "", adjectives: "", adverbs: "",
-    phrasalVerbs: "", phrases1: "", phrases2: "", other: "",
+    phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "",
   });
   const [loading, setLoading] = useState(true);
 
@@ -138,7 +143,7 @@ export default function NotesPage({ user }: NotesPageProps) {
 
         const mergedLearned: Record<NoteCategory, string> = {
           verbs: "", nouns: "", adjectives: "", adverbs: "",
-          phrasalVerbs: "", phrases1: "", phrases2: "", other: "",
+          phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "",
         };
         EXAMPLE_CATEGORIES.forEach((key) => {
           mergedLearned[key] = res.learned?.[key as keyof typeof res.learned] || "";
@@ -469,7 +474,23 @@ export default function NotesPage({ user }: NotesPageProps) {
 
       {/* Not alanı */}
       {loading ? (
-        <div className="min-h-[50vh] rounded-lg bg-gray-100 dark:bg-gray-800 animate-pulse" />
+        <div
+          aria-busy="true"
+          aria-label="Notlar yükleniyor"
+          className="min-h-[50vh] space-y-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3.5"
+        >
+          {SKELETON_ROWS.map(([left, right], i) => (
+            <div
+              key={i}
+              className="-mx-4 pl-4 pr-12 h-[27px] flex items-center bg-gray-50 dark:bg-white/[0.03] sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-x-4"
+            >
+              <div className="h-3 rounded bg-gray-200 dark:bg-gray-700 animate-pulse" style={{ width: `${left}%` }} />
+              {right > 0 && (
+                <div className="hidden sm:block h-3 rounded bg-gray-200/70 dark:bg-gray-700/60 animate-pulse" style={{ width: `${right}%` }} />
+              )}
+            </div>
+          ))}
+        </div>
       ) : !hasExamples ? (
         <AutoGrowField
           value={texts[activeCategory]}
