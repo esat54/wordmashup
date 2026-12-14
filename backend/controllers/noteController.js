@@ -85,13 +85,13 @@ exports.updateNote = async (req, res) => {
 };
 
 const CHUNK_SITUATIONS = [
-    'politely disagreeing', 'agreeing and adding a point', 'buying time to think', 'asking for clarification',
-    'giving an opinion', 'summarizing a discussion', 'interrupting politely', 'changing the topic',
-    'making a suggestion', 'expressing uncertainty', 'giving bad news softly', 'asking for help',
-    'following up on a task', 'explaining a problem', 'small talk with colleagues', 'ending a conversation',
-    'checking understanding', 'emphasizing a point', 'giving an example', 'talking about plans and deadlines',
-    'apologizing professionally', 'negotiating', 'giving feedback', 'reacting to news'
-];
+    'agreeing', 'disagreeing politely', 'giving your opinion', 'buying time to think', 'asking someone to repeat',
+    'reacting to good news', 'reacting to bad news', 'making plans with friends', 'saying you are busy',
+    'apologizing', 'thanking someone', 'asking for a favor', 'talking about your day', 'starting a conversation',
+    'ending a conversation', 'saying you do not know', 'changing your mind', 'making a suggestion',
+    'complaining', 'showing surprise', 'encouraging someone', 'saying it does not matter', 'explaining yourself',
+    'asking how someone is', 'talking about the weekend', 'ordering or shopping'
+]
 
 const chunkLines = (text) =>
     (text || '')
@@ -119,24 +119,27 @@ exports.suggestChunk = async (req, res) => {
 
         const situation = CHUNK_SITUATIONS[Math.floor(Math.random() * CHUNK_SITUATIONS.length)];
 
-        const prompt = `You are a speaking coach helping a Turkish professional reach a confident, professional level of spoken English.
-Suggest ONE natural, high-frequency spoken English chunk (a fixed multi-word expression native speakers use in conversation), useful in meetings, at work or in everyday professional talk, for this situation: ${situation}. Level B2-C1. Avoid rare idioms and single words.
+        const prompt = `You are a speaking coach helping a Turkish learner speak English fluently in daily life.
+Suggest ONE of the most common everyday spoken English chunks (a short fixed multi-word expression) for this situation: ${situation}.
+It must be something native speakers say all the time in daily conversation with friends, family or colleagues, and that appears in everyday TV series and podcasts.
+Prefer short, simple, very high-frequency chunks like "I'm not sure", "It's up to you", "That makes sense", "I was wondering if", "No worries", "Let me know".
+Avoid formal business jargon, rare idioms, slang, and anything a typical B1 learner would find unfamiliar or old-fashioned. Examples must be simple, natural daily-life sentences.
 Do NOT suggest any of these or close variants: ${JSON.stringify(known)}
 
 Return ONLY valid JSON, no markdown:
 {
   "chunk": "the English chunk",
   "tr": "natural Turkish equivalent",
-  "context": "one or two Turkish words for when to use it, e.g. toplantı, fikir belirtme, kibarca itiraz",
+  "context": "one or two Turkish words for when to use it, e.g. fikir belirtme, kibarca itiraz, plan yapma",
   "examples": [
-    {"en": "Natural workplace example sentence.", "tr": "Turkish translation."},
-    {"en": "Natural everyday example sentence.", "tr": "Turkish translation."}
+    {"en": "Simple everyday example sentence.", "tr": "Turkish translation."},
+    {"en": "Another simple everyday example sentence.", "tr": "Turkish translation."}
   ]
 }`;
 
         let text;
         let lastError;
-        for (const name of ['gemini-2.5-flash', 'gemini-3.8-flash', 'gemini-2.5-flash-lite']) {
+        for (const name of ['gemini-2.5-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']) {
             try {
                 const model = genAI.getGenerativeModel(
                     { model: name, generationConfig: { responseMimeType: 'application/json', temperature: 1 } },
