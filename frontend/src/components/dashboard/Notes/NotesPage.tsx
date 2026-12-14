@@ -1,19 +1,26 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ClipboardEvent, KeyboardEvent, MouseEvent, TextareaHTMLAttributes } from "react";
 import { CheckCircle2, Undo2 } from "lucide-react";
+import { useRouter } from "next/router";
 import { notesApi, NoteCategory } from "@/lib/api";
 
-const CATEGORIES: { key: NoteCategory; label: string }[] = [
-  { key: "verbs", label: "Fiiller" },
-  { key: "nouns", label: "İsimler" },
-  { key: "adjectives", label: "Sıfatlar" },
-  { key: "adverbs", label: "Zarflar" },
-  { key: "phrasalVerbs", label: "Phrasal Verbler" },
-  { key: "idioms", label: "Idioms" },
-  { key: "phrases1", label: "Kalıplar 1" },
-  { key: "phrases2", label: "Kalıplar 2" },
-  { key: "other", label: "Diğer" },
+const CATEGORIES: { key: NoteCategory; label: string; slug: string }[] = [
+  { key: "verbs", label: "Fiiller", slug: "verbs" },
+  { key: "nouns", label: "İsimler", slug: "nouns" },
+  { key: "adjectives", label: "Sıfatlar", slug: "adjectives" },
+  { key: "adverbs", label: "Zarflar", slug: "adverbs" },
+  { key: "phrasalVerbs", label: "Phrasal Verbler", slug: "phrasal-verbs" },
+  { key: "idioms", label: "Idioms", slug: "idioms" },
+  { key: "phrases1", label: "Kalıplar 1", slug: "phrases-1" },
+  { key: "phrases2", label: "Kalıplar 2", slug: "phrases-2" },
+  { key: "other", label: "Diğer", slug: "others" },
 ];
+
+export const NOTE_CATEGORY_SLUGS = CATEGORIES.map((c) => c.slug);
+
+export function categoryFromSlug(slug: string | undefined): NoteCategory | null {
+  return CATEGORIES.find((c) => c.slug === slug)?.key ?? null;
+}
 
 type SaveStatus = "idle" | "saving" | "saved" | "error" | "offline";
 
@@ -89,7 +96,14 @@ function AutoGrowField({ value, fieldRef, boxClassName, className = "", ...rest 
 }
 
 export default function NotesPage({ user }: NotesPageProps) {
-  const [activeCategory, setActiveCategory] = useState<NoteCategory>("verbs");
+  const router = useRouter();
+  const routeSlug = Array.isArray(router.query.category) ? router.query.category[0] : router.query.category;
+  const routeCategory = categoryFromSlug(routeSlug) ?? "verbs";
+  const [activeCategory, setActiveCategory] = useState<NoteCategory>(routeCategory);
+
+  useEffect(() => {
+    setActiveCategory(routeCategory);
+  }, [routeCategory]);
   const [texts, setTexts] = useState<Record<NoteCategory, string>>({
     verbs: "", nouns: "", adjectives: "", adverbs: "",
     phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "",
@@ -442,14 +456,16 @@ export default function NotesPage({ user }: NotesPageProps) {
       */}
       <div className="sticky top-[108px] lg:top-[92px] -mt-1 sm:-mt-3 lg:-mt-4 z-40 flex items-center gap-2 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-1.5">
         <div className="flex gap-1 overflow-x-auto flex-1">
-          {CATEGORIES.map(({ key, label }) => {
+          {CATEGORIES.map(({ key, label, slug }) => {
             const isActive = activeCategory === key;
             return (
               <button
                 key={key}
                 onClick={() => {
+                  if (key === activeCategory) return;
                   didUserInitiateSwitch.current = true;
                   setActiveCategory(key);
+                  router.push(`/dashboard/notes/${slug}`, undefined, { shallow: true, scroll: false });
                 }}
                 className={`flex-shrink-0 px-4 py-2 rounded-lg text-sm font-bold transition-colors whitespace-nowrap ${
                   isActive
