@@ -54,7 +54,7 @@ const joinText = (a: string, b: string) => (a && b ? `${a} ${b}` : a || b);
 
 type FieldSide = "left" | "right";
 
-const EXAMPLE_CATEGORIES = new Set<NoteCategory>(["verbs", "nouns", "adjectives", "adverbs", "phrasalVerbs", "idioms"]);
+const EXAMPLE_CATEGORIES = new Set<NoteCategory>(["verbs", "nouns", "adjectives", "adverbs", "phrasalVerbs", "idioms", "other"]);
 
 const SKELETON_ROWS: [number, number][] = [
   [55, 70], [40, 0], [65, 0], [45, 80], [50, 0], [60, 0], [35, 55], [55, 0], [45, 0], [62, 65],
