@@ -168,6 +168,7 @@ Tüm korumalı rotalar istek başlığında `Authorization: Bearer <token>` gere
 |---|---|:---:|---|
 | `GET` | `/api/notes` | 🔒 | Kullanıcının kategori bazlı kelime notlarını (`notes`) ve "Öğrendiklerim" listelerini (`learned`: yalnızca `verbs`, `nouns`, `adjectives`, `adverbs`, `phrasalVerbs`, `idioms`, `other`) getirir |
 | `PUT` | `/api/notes/:category` | 🔒 | Belirtilen kategorinin not metnini (`text`) günceller (`category`: `verbs`, `nouns`, `adjectives`, `adverbs`, `phrasalVerbs`, `idioms`, `phrases1`, `phrases2`, `other`). İsteğe bağlı `learned` alanı, aynı istekte o kategorinin "Öğrendiklerim" metnini de kaydeder (yalnızca örnek cümleli 7 kategori) |
+| `POST` | `/api/notes/chunk-suggestion` | 🔒 | Gemini ile kullanıcının "Diğer" ve "Kalıplar" listelerinde olmayan yeni bir konuşma chunk'ı önerir (`chunk`, `tr`, `context`, `examples[{en,tr}]`). İsteğe bağlı `exclude` (string dizisi) ile ek olarak hariç tutulacak chunk'lar verilebilir |
 
 ### 🩺 Sistem Durumu
 
