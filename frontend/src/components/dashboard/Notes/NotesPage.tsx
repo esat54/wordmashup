@@ -14,6 +14,7 @@ const CATEGORIES: { key: NoteCategory; label: string; slug: string }[] = [
   { key: "phrases1", label: "Kalıplar 1", slug: "phrases-1" },
   { key: "phrases2", label: "Kalıplar 2", slug: "phrases-2" },
   { key: "other", label: "Diğer", slug: "others" },
+  { key: "mistakes", label: "Cambly", slug: "cambly" },
 ];
 
 export const NOTE_CATEGORY_SLUGS = CATEGORIES.map((c) => c.slug);
@@ -61,7 +62,7 @@ const joinText = (a: string, b: string) => (a && b ? `${a} ${b}` : a || b);
 
 type FieldSide = "left" | "right";
 
-const EXAMPLE_CATEGORIES = new Set<NoteCategory>(["verbs", "nouns", "adjectives", "adverbs", "phrasalVerbs", "idioms", "other"]);
+const EXAMPLE_CATEGORIES = new Set<NoteCategory>(["verbs", "nouns", "adjectives", "adverbs", "phrasalVerbs", "idioms", "other", "mistakes"]);
 
 const SKELETON_ROWS: [number, number][] = [
   [55, 70], [40, 0], [65, 0], [45, 80], [50, 0], [60, 0], [35, 55], [55, 0], [45, 0], [62, 65],
@@ -106,15 +107,15 @@ export default function NotesPage({ user }: NotesPageProps) {
   }, [routeCategory]);
   const [texts, setTexts] = useState<Record<NoteCategory, string>>({
     verbs: "", nouns: "", adjectives: "", adverbs: "",
-    phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "",
+    phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "", mistakes: "",
   });
   const [statuses, setStatuses] = useState<Record<NoteCategory, SaveStatus>>({
     verbs: "idle", nouns: "idle", adjectives: "idle", adverbs: "idle",
-    phrasalVerbs: "idle", idioms: "idle", phrases1: "idle", phrases2: "idle", other: "idle",
+    phrasalVerbs: "idle", idioms: "idle", phrases1: "idle", phrases2: "idle", other: "idle", mistakes: "idle",
   });
   const [learned, setLearned] = useState<Record<NoteCategory, string>>({
     verbs: "", nouns: "", adjectives: "", adverbs: "",
-    phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "",
+    phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "", mistakes: "",
   });
   const [loading, setLoading] = useState(true);
 
@@ -157,7 +158,7 @@ export default function NotesPage({ user }: NotesPageProps) {
 
         const mergedLearned: Record<NoteCategory, string> = {
           verbs: "", nouns: "", adjectives: "", adverbs: "",
-          phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "",
+          phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "", mistakes: "",
         };
         EXAMPLE_CATEGORIES.forEach((key) => {
           mergedLearned[key] = res.learned?.[key as keyof typeof res.learned] || "";
@@ -196,6 +197,12 @@ export default function NotesPage({ user }: NotesPageProps) {
   }, [activeCategory]);
 
   const hasExamples = EXAMPLE_CATEGORIES.has(activeCategory);
+  const isMistakes = activeCategory === "mistakes";
+  const rowGrid = isMistakes
+    ? "sm:grid sm:grid-cols-2 sm:gap-x-3 sm:items-stretch"
+    : "sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-x-4 sm:items-start";
+  const wrongCell = "rounded-md px-2 py-1 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-400 dark:border-red-500";
+  const rightCell = "rounded-md px-2 py-1 mt-1 sm:mt-0 bg-green-50 dark:bg-green-900/20 border-l-4 border-green-400 dark:border-green-500";
   const rows = useMemo(() => parseRows(texts[activeCategory]), [texts, activeCategory]);
   const [openRow, setOpenRow] = useState<number | null>(null);
 
@@ -524,16 +531,23 @@ export default function NotesPage({ user }: NotesPageProps) {
           onMouseDown={handleEditorMouseDown}
           className="min-h-[50vh] cursor-text space-y-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3.5 transition-colors"
         >
+          {isMistakes && (
+            <div className="hidden sm:grid sm:grid-cols-2 sm:gap-x-3 -mx-4 pl-4 pr-12 text-xs font-bold uppercase tracking-wide">
+              <span className="text-red-600 dark:text-red-400">Yanlış</span>
+              <span className="text-green-600 dark:text-green-400">Doğru</span>
+            </div>
+          )}
           {rows.map((row, i) => {
-            const rightVisibility = row.right || openRow === i ? "block" : "hidden";
+            const rightVisibility = isMistakes || row.right || openRow === i ? "block" : "hidden";
             const hasContent = row.left.trim() !== "" || row.right.trim() !== "";
 
             return (
               <div
                 key={i}
                 data-row={i}
-                className="relative -mx-4 pl-4 pr-12 bg-gray-50 dark:bg-white/[0.03] sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-x-4 sm:items-start"
+                className={`relative -mx-4 pl-4 pr-12 ${isMistakes ? "" : "bg-gray-50 dark:bg-white/[0.03]"} ${rowGrid}`}
               >
+                <div className={isMistakes ? wrongCell : ""}>
                 <AutoGrowField
                   value={row.left}
                   fieldRef={(el) => {
@@ -541,26 +555,29 @@ export default function NotesPage({ user }: NotesPageProps) {
                   }}
                   aria-label={`Satır ${i + 1}`}
                   boxClassName="border border-transparent px-0 py-px"
-                  className="bg-transparent text-gray-900 dark:text-white focus:outline-none placeholder-gray-400 dark:placeholder-gray-500"
+                  className={`bg-transparent focus:outline-none placeholder-gray-400 dark:placeholder-gray-500 ${isMistakes ? "text-red-700 dark:text-red-300" : "text-gray-900 dark:text-white"}`}
                   placeholder={
-                    rows.length === 1 && i === 0
-                      ? `${CATEGORIES.find((c) => c.key === activeCategory)?.label} ile ilgili kelimelerini buraya not al...`
-                      : undefined
+                    isMistakes
+                      ? "Yanlış söylediğin cümle..."
+                      : rows.length === 1 && i === 0
+                        ? `${CATEGORIES.find((c) => c.key === activeCategory)?.label} ile ilgili kelimelerini buraya not al...`
+                        : undefined
                   }
                   onChange={(e) => updateRow(i, { left: toSingleLine(e.target.value) })}
                   onKeyDown={(e) => handleLeftKeyDown(e, i)}
                   onPaste={(e) => handleLeftPaste(e, i)}
                 />
-                <div className={`${rightVisibility} pl-3 sm:pl-0`}>
+                </div>
+                <div className={`${rightVisibility} ${isMistakes ? rightCell : "pl-3 sm:pl-0"}`}>
                   <AutoGrowField
                     value={row.right}
                     fieldRef={(el) => {
                       rightRefs.current[i] = el;
                     }}
-                    aria-label={`Satır ${i + 1} örnek cümle`}
+                    aria-label={isMistakes ? `Satır ${i + 1} doğrusu` : `Satır ${i + 1} örnek cümle`}
                     boxClassName="border border-transparent px-0 py-px"
-                    className="bg-transparent text-gray-700 dark:text-gray-300 focus:outline-none placeholder-gray-400 dark:placeholder-gray-500"
-                    placeholder="Örnek cümle..."
+                    className={`bg-transparent focus:outline-none placeholder-gray-400 dark:placeholder-gray-500 ${isMistakes ? "text-green-700 dark:text-green-300" : "text-gray-700 dark:text-gray-300"}`}
+                    placeholder={isMistakes ? "Doğrusu..." : "Örnek cümle..."}
                     onChange={(e) => updateRow(i, { right: toSingleLine(e.target.value) })}
                     onKeyDown={(e) => handleRightKeyDown(e, i)}
                     onBlur={(e) => {
@@ -574,7 +591,7 @@ export default function NotesPage({ user }: NotesPageProps) {
                     onClick={() => markLearned(i)}
                     title="Öğrendim"
                     aria-label={`Satır ${i + 1}: öğrendim`}
-                    className="absolute right-3 top-[5px] text-gray-300 dark:text-gray-600 hover:text-green-600 dark:hover:text-green-400 transition-colors"
+                    className={`absolute right-3 ${isMistakes ? "top-[9px]" : "top-[5px]"} text-gray-300 dark:text-gray-600 hover:text-green-600 dark:hover:text-green-400 transition-colors`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
                   </button>
@@ -593,13 +610,13 @@ export default function NotesPage({ user }: NotesPageProps) {
               {learnedRows.map((row, j) => (
                 <div
                   key={j}
-                  className={`relative -mx-4 pl-4 pr-12 bg-gray-50 dark:bg-white/[0.03] sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-x-4 sm:items-start ${FIELD_TEXT}`}
+                  className={`relative -mx-4 pl-4 pr-12 ${isMistakes ? "opacity-70" : "bg-gray-50 dark:bg-white/[0.03]"} ${rowGrid} ${FIELD_TEXT}`}
                 >
-                  <div className="py-px border border-transparent whitespace-pre-wrap break-words text-gray-500 dark:text-gray-400">
+                  <div className={`py-px border border-transparent whitespace-pre-wrap break-words text-gray-500 dark:text-gray-400 ${isMistakes ? `${wrongCell} line-through` : ""}`}>
                     {row.left}
                   </div>
                   {row.right && (
-                    <div className="pl-3 sm:pl-0 py-px border border-transparent whitespace-pre-wrap break-words text-gray-400 dark:text-gray-500">
+                    <div className={`${isMistakes ? rightCell : "pl-3 sm:pl-0"} py-px border border-transparent whitespace-pre-wrap break-words text-gray-400 dark:text-gray-500`}>
                       {row.right}
                     </div>
                   )}
