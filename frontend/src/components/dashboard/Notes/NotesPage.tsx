@@ -14,7 +14,8 @@ const CATEGORIES: { key: NoteCategory; label: string; slug: string }[] = [
   { key: "phrases1", label: "Kalıplar 1", slug: "phrases-1" },
   { key: "phrases2", label: "Kalıplar 2", slug: "phrases-2" },
   { key: "other", label: "Diğer", slug: "others" },
-  { key: "mistakes", label: "Cambly", slug: "cambly" },
+  { key: "mistakes", label: "Hatalar", slug: "mistakes" },
+  { key: "sentences", label: "Cümleler", slug: "sentences" },
 ];
 
 export const NOTE_CATEGORY_SLUGS = CATEGORIES.map((c) => c.slug);
@@ -63,6 +64,7 @@ const joinText = (a: string, b: string) => (a && b ? `${a} ${b}` : a || b);
 type FieldSide = "left" | "right";
 
 const EXAMPLE_CATEGORIES = new Set<NoteCategory>(["verbs", "nouns", "adjectives", "adverbs", "phrasalVerbs", "idioms", "other", "mistakes"]);
+const ROW_CATEGORIES = new Set<NoteCategory>([...EXAMPLE_CATEGORIES, "sentences"]);
 
 const SKELETON_ROWS: [number, number][] = [
   [55, 70], [40, 0], [65, 0], [45, 80], [50, 0], [60, 0], [35, 55], [55, 0], [45, 0], [62, 65],
@@ -107,15 +109,15 @@ export default function NotesPage({ user }: NotesPageProps) {
   }, [routeCategory]);
   const [texts, setTexts] = useState<Record<NoteCategory, string>>({
     verbs: "", nouns: "", adjectives: "", adverbs: "",
-    phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "", mistakes: "",
+    phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "", mistakes: "", sentences: "",
   });
   const [statuses, setStatuses] = useState<Record<NoteCategory, SaveStatus>>({
     verbs: "idle", nouns: "idle", adjectives: "idle", adverbs: "idle",
-    phrasalVerbs: "idle", idioms: "idle", phrases1: "idle", phrases2: "idle", other: "idle", mistakes: "idle",
+    phrasalVerbs: "idle", idioms: "idle", phrases1: "idle", phrases2: "idle", other: "idle", mistakes: "idle", sentences: "idle",
   });
   const [learned, setLearned] = useState<Record<NoteCategory, string>>({
     verbs: "", nouns: "", adjectives: "", adverbs: "",
-    phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "", mistakes: "",
+    phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "", mistakes: "", sentences: "",
   });
   const [loading, setLoading] = useState(true);
 
@@ -152,13 +154,13 @@ export default function NotesPage({ user }: NotesPageProps) {
           }
         });
 
-        EXAMPLE_CATEGORIES.forEach((key) => {
+        ROW_CATEGORIES.forEach((key) => {
           merged[key] = merged[key].split("\n").filter((line) => line.trim() !== "").join("\n");
         });
 
         const mergedLearned: Record<NoteCategory, string> = {
           verbs: "", nouns: "", adjectives: "", adverbs: "",
-          phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "", mistakes: "",
+          phrasalVerbs: "", idioms: "", phrases1: "", phrases2: "", other: "", mistakes: "", sentences: "",
         };
         EXAMPLE_CATEGORIES.forEach((key) => {
           mergedLearned[key] = res.learned?.[key as keyof typeof res.learned] || "";
@@ -196,14 +198,21 @@ export default function NotesPage({ user }: NotesPageProps) {
     didUserInitiateSwitch.current = false;
   }, [activeCategory]);
 
-  const hasExamples = EXAMPLE_CATEGORIES.has(activeCategory);
+  const hasExamples = ROW_CATEGORIES.has(activeCategory);
   const isMistakes = activeCategory === "mistakes";
-  const rowGrid = isMistakes
-    ? "sm:grid sm:grid-cols-2 sm:gap-x-3 sm:items-stretch"
-    : "sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-x-4 sm:items-start";
+  const isSentences = activeCategory === "sentences";
+  const rowGrid = isSentences
+    ? ""
+    : isMistakes
+      ? "sm:grid sm:grid-cols-2 sm:gap-x-3 sm:items-stretch"
+      : "sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-x-4 sm:items-start";
   const wrongCell = "rounded-md px-2 py-1 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-400 dark:border-red-500";
   const rightCell = "rounded-md px-2 py-1 mt-1 sm:mt-0 bg-green-50 dark:bg-green-900/20 border-l-4 border-green-400 dark:border-green-500";
-  const rows = useMemo(() => parseRows(texts[activeCategory]), [texts, activeCategory]);
+  const sentenceCell = "rounded-md px-2 py-1 bg-blue-50 dark:bg-blue-900/20 border-l-4 border-blue-400 dark:border-blue-500";
+  const rows = useMemo(() => {
+    const parsed = parseRows(texts[activeCategory]);
+    return activeCategory === "sentences" ? parsed.map((r) => ({ left: joinText(r.left, r.right), right: "" })) : parsed;
+  }, [texts, activeCategory]);
   const [openRow, setOpenRow] = useState<number | null>(null);
 
   const focusField = (index: number, side: FieldSide, pos: number) => {
@@ -355,7 +364,7 @@ export default function NotesPage({ user }: NotesPageProps) {
       commitRows(next, { index, side: "left", pos: row.left.length });
     } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && noModifiers && start === end) {
       handleVerticalArrow(e, index, "left");
-    } else if (e.key === "Tab" && noModifiers && !row.right && row.left.trim() !== "") {
+    } else if (e.key === "Tab" && noModifiers && !isSentences && !row.right && row.left.trim() !== "") {
       e.preventDefault();
       pendingFocus.current = { index, side: "right", pos: 0 };
       setOpenRow(index);
@@ -545,9 +554,9 @@ export default function NotesPage({ user }: NotesPageProps) {
               <div
                 key={i}
                 data-row={i}
-                className={`relative -mx-4 pl-4 pr-12 ${isMistakes ? "" : "bg-gray-50 dark:bg-white/[0.03]"} ${rowGrid}`}
+                className={`relative -mx-4 pl-4 ${isSentences ? "pr-4" : "pr-12"} ${isMistakes || isSentences ? "" : "bg-gray-50 dark:bg-white/[0.03]"} ${rowGrid}`}
               >
-                <div className={isMistakes ? wrongCell : ""}>
+                <div className={isMistakes ? wrongCell : isSentences ? sentenceCell : ""}>
                 <AutoGrowField
                   value={row.left}
                   fieldRef={(el) => {
@@ -555,11 +564,13 @@ export default function NotesPage({ user }: NotesPageProps) {
                   }}
                   aria-label={`Satır ${i + 1}`}
                   boxClassName="border border-transparent px-0 py-px"
-                  className={`bg-transparent focus:outline-none placeholder-gray-400 dark:placeholder-gray-500 ${isMistakes ? "text-red-700 dark:text-red-300" : "text-gray-900 dark:text-white"}`}
+                  className={`bg-transparent focus:outline-none placeholder-gray-400 dark:placeholder-gray-500 ${isMistakes ? "text-red-700 dark:text-red-300" : isSentences ? "text-blue-800 dark:text-blue-200" : "text-gray-900 dark:text-white"}`}
                   placeholder={
                     isMistakes
                       ? "Yanlış söylediğin cümle..."
-                      : rows.length === 1 && i === 0
+                      : isSentences
+                        ? "Cümleni yaz..."
+                        : rows.length === 1 && i === 0
                         ? `${CATEGORIES.find((c) => c.key === activeCategory)?.label} ile ilgili kelimelerini buraya not al...`
                         : undefined
                   }
@@ -568,6 +579,7 @@ export default function NotesPage({ user }: NotesPageProps) {
                   onPaste={(e) => handleLeftPaste(e, i)}
                 />
                 </div>
+                {!isSentences && (
                 <div className={`${rightVisibility} ${isMistakes ? rightCell : "pl-3 sm:pl-0"}`}>
                   <AutoGrowField
                     value={row.right}
@@ -585,7 +597,8 @@ export default function NotesPage({ user }: NotesPageProps) {
                     }}
                   />
                 </div>
-                {hasContent && (
+                )}
+                {hasContent && !isSentences && (
                   <button
                     type="button"
                     onClick={() => markLearned(i)}
